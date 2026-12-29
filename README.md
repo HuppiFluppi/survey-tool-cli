@@ -29,7 +29,7 @@ The tool helps ensure your survey configurations are valid before loading them i
 > Note:
 > This application mainly exists to test and extend my knowledge of the Rust language and ecosystem. It serves as a test and experiment environment but ideally also the actual need of handling Survey Tool config files.  
 >
-> If it helps you work with Survey Tool config files or learn something from the code, thats great. If not, it still helped me put my Rust skills into action and learn a lot.
+> If it helps you to work with Survey Tool config files or learn something from the code, that's great. If not, it still helped me put my Rust skills into action and learn a lot.
 
 ## Features
 
@@ -50,15 +50,15 @@ The tool helps ensure your survey configurations are valid before loading them i
 - **Language**: Rust (Edition 2024)
 - **CLI Framework**: clap 4.6
 - **Interactive Prompts**: inquire 0.9
-- **JSON Schema Validation**: jsonschema 0.48
-- **YAML Parsing**: serde-saphyr 0.0.29 (with serde-json 1.0)
+- **JSON Schema Validation**: jsonschema 0.68
+- **YAML Parsing**: serde-saphyr 3.2 (with serde-json 1.0)
 - **Output Formatting**: colored 3.1
 - **Regex parsing**: regex 1.13
 
 ## Installation
 
 ### From Source
-A working Rust development environment is needed for building this.
+A working Rust development environment is needed for building.
 
 ```bash
 git clone https://github.com/HuppiFluppi/survey-tool-cli
