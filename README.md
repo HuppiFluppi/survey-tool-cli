@@ -135,6 +135,18 @@ survey-tool-cli --help
 This software is provided "as is", without warranty of any kind. The author is certain, this software could be done more concise, prettier and overall better.
 The todos are plenty and bugs are likely hiding. Use at your own risk and have fun. This is a learning and experiment project.
 
+### AI Usage
+
+This project is mostly written by human. AI is supporting. Following table shows AI involvement:
+
+| Area | Involvement |
+| --- | --- |
+| Code (production) | None |
+| Code (tests) | Partly |
+| Debugging | Yes |
+| Documentation | Partly |
+| Review | Yes |
+
 ## Contributing
 
 Contributions are welcome! Please:
