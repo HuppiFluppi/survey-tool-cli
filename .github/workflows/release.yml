@@ -10,8 +10,6 @@ env:
 jobs:
   release-linux:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v6
       - name: Cache
@@ -22,6 +20,7 @@ jobs:
             ~/.cargo/git
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
       - name: Check cargo version == tag
         run: |
           CARGO_VERSION=`cargo pkgid | cut -d "#" -f2`
@@ -31,33 +30,22 @@ jobs:
         run: |
           rustup --version
           cargo clean
-          cargo build --release --verbose
+          cargo build --release --verbose --locked
       - name: Run
-        run: cargo run --release -- --version
+        run: cargo run --release --locked -- --version
       - name: Test
-        run: cargo test --release --verbose -- --skip setup::tests::all_good
+        run: cargo test --release --verbose --locked -- --skip setup::tests::all_good
       - name: Rename release executable
         run: mv target/release/survey-tool-cli "target/release/survey-tool-cli-$GITHUB_REF_NAME-linux"
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: Survey Tool Cli Linux
+          name: Survey-Tool-Cli-Linux
           path: "target/release/survey-tool-cli-${{ github.ref_name }}-linux"
-      - name: Create Changelog
-        run: |
-          npm install -g conventional-changelog
-          conventional-changelog -r2
-          cat CHANGELOG.md
-      - name: Create Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create $GITHUB_REF_NAME --verify-tag --generate-notes -F CHANGELOG.md -t $GITHUB_REF_NAME "target/release/survey-tool-cli-$GITHUB_REF_NAME-linux"
 
   release-windows:
     runs-on: windows-latest
     needs: ['release-linux']
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v6
       - name: Cache
@@ -68,23 +56,55 @@ jobs:
             ~/.cargo/git
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
       - name: Build
         run: |
           rustup --version
           cargo clean
-          cargo build --release --verbose
+          cargo build --release --verbose --locked
       - name: Run
-        run: cargo run --release -- --version
+        run: cargo run --release --locked -- --version
       - name: Test
-        run: cargo test --release --verbose -- --skip setup::tests::all_good
+        run: cargo test --release --verbose --locked -- --skip setup::tests::all_good
       - name: Rename release executable
         run: mv target/release/survey-tool-cli.exe "target/release/survey-tool-cli-$env:GITHUB_REF_NAME-windows.exe"
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: Survey Tool Cli Windows
+          name: Survey-Tool-Cli-Windows
           path: "target/release/survey-tool-cli-${{ github.ref_name }}-windows.exe"
-      - name: Update Release
+
+  create-release:
+    runs-on: ubuntu-latest
+    needs: [ 'release-linux', 'release-windows' ]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: '0'
+      - name: Download all workflow run artifacts
+        uses: actions/download-artifact@v8
+      - name: Create changelog
+        run: |
+          mapfile -t TAGS < <(git tag --sort=-creatordate | head -n 2)
+          CURRENT_TAG="${TAGS[0]:-}"
+          PREVIOUS_TAG="${TAGS[1]:-}"
+          
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            LOG_RANGE="$PREVIOUS_TAG..$CURRENT_TAG"
+            echo "Creating changelog from $PREVIOUS_TAG to $CURRENT_TAG"
+          else
+            LOG_RANGE="$CURRENT_TAG"
+            echo "No previous tag found; creating changelog from complete history"
+          fi
+          
+          git log --pretty=format:'%h %s' "$LOG_RANGE" > .github/workflows/release-notes.md
+          .github/workflows/release_notes.py
+      - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload $env:GITHUB_REF_NAME "target/release/survey-tool-cli-$env:GITHUB_REF_NAME-windows.exe"
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag -F .github/workflows/release-notes.md -t "$GITHUB_REF_NAME" --generate-notes \
+            "Survey-Tool-Cli-Linux/survey-tool-cli-${GITHUB_REF_NAME}-linux" \
+            "Survey-Tool-Cli-Windows/survey-tool-cli-${GITHUB_REF_NAME}-windows.exe"
